@@ -7,6 +7,34 @@ TokenFlow is an LLM inference optimization and benchmarking platform designed to
 
 The project implements context compression, concise prompting, task-based model routing, output token budgeting, and exact-response caching. A custom web interface allows users to compare baseline and optimized inference using real API responses and measured performance metrics.
 
+
+## Live Demo
+
+TokenFlow is deployed on Modal as a cloud-hosted research workspace for LLM inference optimization and performance benchmarking.
+
+**Live Application:** [Launch TokenFlow](https://ydamania4--tokenflow-web.us-east.modal.run/)
+
+The deployed application provides:
+
+- Interactive inference optimization playground
+- Baseline and optimized response comparison
+- Token consumption, latency, and estimated cost analysis
+- Configurable optimization strategies
+- Benchmark and evaluation results
+- Optimization traces and workflow visualization
+
+The workspace and benchmark results are publicly accessible. Live inference and execution history require password authentication to protect API credentials and control inference usage.
+
+### Cloud Deployment
+
+- **Platform:** Modal
+- **Backend:** FastAPI
+- **Frontend:** HTML, CSS, JavaScript
+- **Runtime:** Python 3.11
+- **Security:** Server-side authentication and environment-based secrets
+- **Inference Models:** GPT-4.1-mini and GPT-4o-mini
+
+
 ## Objective
 
 - Reduce unnecessary input and output token consumption.
