@@ -1,0 +1,4 @@
+,accuracy_ci_lower,accuracy_ci_upper,token_ci_lower,token_ci_upper
+Overall,14.5,26.5125,11.5065,18.1128
+Question Answering,-3.0,7.0,31.3396,36.5013
+Mathematical Reasoning,27.0,51.0,-39.4232,-24.0429

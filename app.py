@@ -1,4 +1,3 @@
-
 """Serve the TokenFlow research workspace and secure inference API."""
 
 from pathlib import Path
@@ -18,34 +17,65 @@ from dotenv import load_dotenv
 from tokenflow.engine import Engine
 
 
-# Application configuration
+#Application configuration
 ROOT = Path(__file__).resolve().parent
+
 load_dotenv(ROOT / '.env')
 
 app = FastAPI(title='TokenFlow')
-app.mount('/static', StaticFiles(directory=ROOT / 'static'), name='static')
+
+app.mount(
+    '/static',
+    StaticFiles(directory=ROOT / 'static'),
+    name='static'
+)
 
 security = HTTPBasic()
 
+
+#Supported inference configurations
 ALLOWED_MODELS = {'gpt-4.1-mini', 'gpt-4o-mini'}
+
 ALLOWED_PROVIDERS = {'openai', 'anthropic'}
-ALLOWED_TASKS = {'general', 'extractive_qa', 'arithmetic'}
-ALLOWED_MODES = {'combined', 'context', 'concise', 'routing', 'budget'}
+
+ALLOWED_TASKS = {
+    'general',
+    'extractive_qa',
+    'arithmetic'
+}
+
+ALLOWED_MODES = {
+    'combined',
+    'context',
+    'concise',
+    'routing',
+    'budget',
+    'efficiency',
+    'accuracy',
+    'hybrid'
+}
 
 
-# Access authentication
-# Protect inference and execution history using server-side credentials.
-def verify_access(credentials: HTTPBasicCredentials = Depends(security)):
+#Access authentication
+def verify_access(
+    credentials: HTTPBasicCredentials = Depends(security)
+):
     password = os.getenv('TOKENFLOW_ACCESS_PASSWORD')
 
     if not password:
-        raise HTTPException(503, 'Inference access is not configured.')
+        raise HTTPException(
+            503,
+            'Inference access is not configured.'
+        )
 
     valid_user = secrets.compare_digest(
-        credentials.username.encode(), b'tokenflow'
+        credentials.username.encode(),
+        b'tokenflow'
     )
+
     valid_password = secrets.compare_digest(
-        credentials.password.encode(), password.encode()
+        credentials.password.encode(),
+        password.encode()
     )
 
     if not (valid_user and valid_password):
@@ -56,11 +86,12 @@ def verify_access(credentials: HTTPBasicCredentials = Depends(security)):
         )
 
 
-# Inference request configuration
-# Define supported parameters and restrict input sizes.
+#Inference request configuration
 class Request(BaseModel):
     question: str = Field(min_length=1, max_length=4000)
+
     context: str = Field(default='', max_length=20000)
+
     task: str = 'general'
     provider: str = 'openai'
     model: str = 'gpt-4.1-mini'
@@ -68,12 +99,13 @@ class Request(BaseModel):
     mode: str = 'combined'
 
 
-# Database configuration
-# Store execution metadata without retaining prompts or generated answers.
+#Database configuration
 def database():
     (ROOT / 'data').mkdir(exist_ok=True)
 
-    conn = sqlite3.connect(ROOT / 'data/history.sqlite3')
+    conn = sqlite3.connect(
+        ROOT / 'data/history.sqlite3'
+    )
 
     conn.execute(
         'CREATE TABLE IF NOT EXISTS runs '
@@ -83,15 +115,13 @@ def database():
     return conn
 
 
-# Homepage
-# Serve the publicly accessible TokenFlow workspace.
+#Serve application homepage
 @app.get('/')
 def home():
     return FileResponse(ROOT / 'static/index.html')
 
 
-# Inference configuration validation
-# Restrict cloud inference to approved providers and models.
+#Validate inference configuration
 def validate_request(req: Request):
     if (
         not req.question.strip()
@@ -99,23 +129,30 @@ def validate_request(req: Request):
         or req.task not in ALLOWED_TASKS
         or req.mode not in ALLOWED_MODES
     ):
-        raise HTTPException(400, 'Invalid inference configuration.')
+        raise HTTPException(
+            400,
+            'Invalid inference configuration.'
+        )
 
     if os.getenv('TOKENFLOW_PUBLIC_DEPLOYMENT', '').lower() == 'true':
         if req.provider != 'openai':
             raise HTTPException(
-                400, 'Only OpenAI is enabled in this demo.'
+                400,
+                'Only OpenAI is enabled in this demo.'
             )
 
         if req.model not in ALLOWED_MODELS or req.small not in ALLOWED_MODELS:
             raise HTTPException(
-                400, 'Selected model is not supported.'
+                400,
+                'Selected model is not supported.'
             )
 
 
-# Inference comparison
-# Compare baseline and optimized requests using actual provider usage.
-@app.post('/api/compare', dependencies=[Depends(verify_access)])
+#Compare baseline and optimized inference
+@app.post(
+    '/api/compare',
+    dependencies=[Depends(verify_access)]
+)
 def compare(req: Request):
     validate_request(req)
 
@@ -131,8 +168,15 @@ def compare(req: Request):
     )
 
     try:
-        baseline = engine.run(*args, mode='baseline')
-        optimized = engine.run(*args, mode=req.mode)
+        baseline = engine.run(
+            *args,
+            mode='baseline'
+        )
+
+        optimized = engine.run(
+            *args,
+            mode=req.mode
+        )
 
     except Exception as exc:
         raise HTTPException(
@@ -141,9 +185,12 @@ def compare(req: Request):
             'Check API credentials and model IDs.'
         ) from None
 
-    # Retain execution metrics without storing generated response text.
+    #Store execution metrics without generated responses
     metrics = [
-        {k: v for k, v in result.items() if k != 'text'}
+        {
+            k: v for k, v in result.items()
+            if k != 'text'
+        }
         for result in (baseline, optimized)
     ]
 
@@ -158,6 +205,7 @@ def compare(req: Request):
                     json.dumps(metrics)
                 )
             )
+
     finally:
         conn.close()
 
@@ -167,9 +215,11 @@ def compare(req: Request):
     }
 
 
-# Execution history
-# Return the latest 100 authenticated inference comparisons.
-@app.get('/api/history', dependencies=[Depends(verify_access)])
+#Retrieve execution history
+@app.get(
+    '/api/history',
+    dependencies=[Depends(verify_access)]
+)
 def history():
     conn = database()
 
@@ -178,6 +228,7 @@ def history():
             'SELECT id, timestamp, metrics FROM runs '
             'ORDER BY id DESC LIMIT 100'
         ).fetchall()
+
     finally:
         conn.close()
 
@@ -191,27 +242,93 @@ def history():
     ]
 
 
-# Benchmark results
-# Expose previously generated evaluation results without paid API calls.
+#Expose benchmark evaluation results
 @app.get('/api/benchmarks')
 def benchmarks():
     import pandas as pd
 
-    files = sorted((ROOT / 'evaluation').glob('*.csv'))
+    evaluation_dir = ROOT / 'evaluation'
+    final_dir = evaluation_dir / 'hybrid_v2_test200'
 
-    return [
-        {
-            'name': p.name,
-            'rows': json.loads(
-                pd.read_csv(p).head(100).to_json(orient='records')
+    final_files = {
+        'Final Independent Performance Comparison':
+            final_dir / 'performance_comparison.csv',
+
+        'Paired Performance Analysis':
+            final_dir / 'paired_comparison.csv',
+
+        '95% Statistical Confidence Intervals':
+            final_dir / 'confidence_intervals.csv'
+    }
+
+    results = []
+
+    for name, path in final_files.items():
+        if path.exists():
+            df = pd.read_csv(path).rename(
+                columns={'Unnamed: 0': 'task'}
             )
-        }
-        for p in files
-    ]
+
+            results.append({
+                'name': name,
+                'rows': json.loads(
+                    df.to_json(orient='records')
+                )
+            })
+
+    #Preserve previous benchmark results
+    for path in sorted(evaluation_dir.glob('*.csv')):
+        results.append({
+            'name': path.name,
+            'rows': json.loads(
+                pd.read_csv(path).head(100).to_json(
+                    orient='records'
+                )
+            )
+        })
+
+    return results
 
 
-# Local application execution
+#Retrieve benchmark performance charts
+@app.get('/api/benchmark-chart/{filename}')
+def benchmark_chart(filename: str):
+    allowed = {
+        'performance_comparison.png',
+        'task_token_comparison.png'
+    }
+
+    if filename not in allowed:
+        raise HTTPException(
+            404,
+            'Chart not found.'
+        )
+
+    path = (
+        ROOT /
+        'evaluation' /
+        'efficiency_test100' /
+        filename
+    )
+
+    if not path.is_file():
+        raise HTTPException(
+            404,
+            'Chart not found.'
+        )
+
+    return FileResponse(
+        path,
+        media_type='image/png'
+    )
+
+
+#Local application execution
 if __name__ == '__main__':
     import uvicorn
 
-    uvicorn.run(app, host='127.0.0.1', port=7860)
+    uvicorn.run(
+        app,
+        host='127.0.0.1',
+        port=7860
+    )

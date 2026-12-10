@@ -1,0 +1,4 @@
+task,examples,baseline_accuracy,hybrid_accuracy,accuracy_change_pp,baseline_tokens,hybrid_tokens,token_reduction_pct,latency_reduction_pct
+Overall,200,54.0,74.5,20.5,164.555,140.24,14.7762,-16.5547
+Question Answering,100,69.0,71.0,2.0,232.54,153.55,33.9683,5.1801
+Mathematical Reasoning,100,39.0,78.0,39.0,96.57,126.93,-31.4383,-40.502

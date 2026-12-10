@@ -1,0 +1,20 @@
+{
+  "dataset_sha256": "224ae824c2924dab0f7bc27392930278cf9015d2251d455b9632811fb8300398",
+  "examples": 200,
+  "strategies": [
+    "baseline",
+    "hybrid"
+  ],
+  "configuration": {
+    "provider": "openai",
+    "model": "gpt-4.1-mini",
+    "small": "gpt-4o-mini",
+    "use_cache": false
+  },
+  "qa_min_ratio": 0.5,
+  "qa_coverage_threshold": 0.9,
+  "qa_fallback_ratio": 0.8,
+  "qa_prompt": "recovery",
+  "mathematical_prompt": "compact",
+  "seed": 42
+}
